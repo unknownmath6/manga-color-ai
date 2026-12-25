@@ -108,7 +108,8 @@
 
     <script type="module">
         const { Client } = await import("https://cdn." + "jsdelivr.net/npm/@gradio/client/+esm");
-        const AI_SERVER_URL = "https://b4362db198722455a4." + "gradio.live";
+     const AI_SERVER_URL = "https://express-playroom-ungreased." + "ngrok-free.dev";
+     
         let isOwner = localStorage.getItem('manga_owner') === 'true';
         let credits = parseInt(localStorage.getItem('manga_credits') || '5');
         document.getElementById('creditCount').innerText = isOwner ? '∞ Unlimited' : credits;
