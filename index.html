@@ -17,7 +17,7 @@
         </div>
         <div class="flex items-center gap-3">
             <div class="bg-slate-800 px-3 py-1 rounded-full text-xs font-semibold border border-purple-500/30">
-                ⚡ Free Credits: <span id="creditCount" class="text-purple-400 font-bold">5</span>
+                ⚡ Credits: <span id="creditCount" class="text-purple-400 font-bold">5</span>
             </div>
             <button onclick="openPricing()" class="bg-gradient-to-r from-purple-600 to-pink-600 px-3 py-1.5 rounded-lg text-xs font-bold hover:opacity-90">
                 Upgrade
@@ -98,15 +98,20 @@
                     <button onclick="buyPlan('Creator', 99)" class="bg-gradient-to-r from-purple-600 to-pink-600 px-4 py-2 rounded-lg font-bold text-sm">₹99</button>
                 </div>
             </div>
+
+            <div class="mt-4 pt-3 border-t border-slate-800 flex gap-2">
+                <input type="text" id="secretCodeInput" placeholder="Owner / Promo Code" class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs focus:outline-none">
+                <button onclick="unlockOwner()" class="bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg text-xs font-bold text-purple-400">Unlock</button>
+            </div>
         </div>
     </div>
 
     <script type="module">
         const { Client } = await import("https://cdn." + "jsdelivr.net/npm/@gradio/client/+esm");
-
-        const AI_SERVER_URL = "https://44b3189881e1bba74c." + "gradio.live";
+        const AI_SERVER_URL = "https://b4362db198722455a4." + "gradio.live";
+        let isOwner = localStorage.getItem('manga_owner') === 'true';
         let credits = parseInt(localStorage.getItem('manga_credits') || '5');
-        document.getElementById('creditCount').innerText = credits;
+        document.getElementById('creditCount').innerText = isOwner ? '∞ Unlimited' : credits;
 
         window.previewImage = function(input, previewId) {
             if (input.files && input.files[0]) {
@@ -115,17 +120,30 @@
                     const img = document.getElementById(previewId);
                     img.src = e.target.result;
                     img.classList.remove('hidden');
-                }
+                };
                 reader.readAsDataURL(input.files[0]);
             }
-        }
+        };
 
-        window.openPricing = function() { document.getElementById('pricingModal').classList.remove('hidden'); }
-        window.closePricing = function() { document.getElementById('pricingModal').classList.add('hidden'); }
+        window.openPricing = function() { document.getElementById('pricingModal').classList.remove('hidden'); };
+        window.closePricing = function() { document.getElementById('pricingModal').classList.add('hidden'); };
+
+        window.unlockOwner = function() {
+            const code = document.getElementById('secretCodeInput').value;
+            if (code === "BOSS999") {
+                localStorage.setItem('manga_owner', 'true');
+                isOwner = true;
+                document.getElementById('creditCount').innerText = '∞ Unlimited';
+                closePricing();
+                alert("🎉 Owner Mode Activated! Unlimited Credits Unlocked.");
+            } else {
+                alert("❌ Invalid Code!");
+            }
+        };
 
         window.buyPlan = function(planName, price) {
             alert(planName + " Plan (₹" + price + ") — Razorpay payment checkout will be connected here next!");
-        }
+        };
 
         window.generateColor = async function() {
             const mangaFile = document.getElementById('mangaInput').files[0];
@@ -133,7 +151,7 @@
             const promptText = document.getElementById('colorPrompt').value || "";
 
             if (!mangaFile) { alert("Please upload a Manga Panel first!"); return; }
-            if (credits <= 0) { openPricing(); return; }
+            if (!isOwner && credits <= 0) { openPricing(); return; }
 
             const btn = document.getElementById('genBtn');
             btn.disabled = true;
@@ -152,9 +170,11 @@
                 document.getElementById('downloadBtn').href = outputUrl;
                 document.getElementById('resultBox').classList.remove('hidden');
 
-                credits -= 1;
-                localStorage.setItem('manga_credits', credits);
-                document.getElementById('creditCount').innerText = credits;
+                if (!isOwner) {
+                    credits -= 1;
+                    localStorage.setItem('manga_credits', credits);
+                    document.getElementById('creditCount').innerText = credits;
+                }
             } catch (err) {
                 alert("AI Server is busy or disconnected. Make sure Colab is running!");
                 console.error(err);
@@ -162,7 +182,7 @@
                 btn.disabled = false;
                 btn.innerText = "✨ Remove Text & Colorize (1 Credit)";
             }
-        }
+        };
     </script>
 </body>
 </html>
