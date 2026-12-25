@@ -4,10 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MangaColor AI - Auto Clean & Colorize Manga Panels</title>
-        <script>
+    <script>
       document.write('<script src="https://' + 'cdn.' + 'tailwindcss.com"><\/script>');
     </script>
-
 </head>
 <body class="bg-slate-950 text-white font-sans min-h-screen flex flex-col">
 
@@ -102,11 +101,14 @@
         </div>
     </div>
 
-    <script>
+    <script type="module">
+        const { Client } = await import("https://cdn." + "jsdelivr.net/npm/@gradio/client/+esm");
+
+        const AI_SERVER_URL = "https://44b3189881e1bba74c." + "gradio.live";
         let credits = parseInt(localStorage.getItem('manga_credits') || '5');
         document.getElementById('creditCount').innerText = credits;
 
-        function previewImage(input, previewId) {
+        window.previewImage = function(input, previewId) {
             if (input.files && input.files[0]) {
                 const reader = new FileReader();
                 reader.onload = function(e) {
@@ -118,19 +120,48 @@
             }
         }
 
-        function openPricing() { document.getElementById('pricingModal').classList.remove('hidden'); }
-        function closePricing() { document.getElementById('pricingModal').classList.add('hidden'); }
+        window.openPricing = function() { document.getElementById('pricingModal').classList.remove('hidden'); }
+        window.closePricing = function() { document.getElementById('pricingModal').classList.add('hidden'); }
 
-        function buyPlan(planName, price) {
-            alert(planName + " Plan (₹" + price + ") — Razorpay payment checkout will be connected here in the next step!");
+        window.buyPlan = function(planName, price) {
+            alert(planName + " Plan (₹" + price + ") — Razorpay payment checkout will be connected here next!");
         }
 
-        function generateColor() {
-            const file = document.getElementById('mangaInput').files[0];
-            if (!file) { alert("Please upload a Manga Panel first!"); return; }
+        window.generateColor = async function() {
+            const mangaFile = document.getElementById('mangaInput').files[0];
+            const refFile = document.getElementById('refInput').files[0] || null;
+            const promptText = document.getElementById('colorPrompt').value || "";
+
+            if (!mangaFile) { alert("Please upload a Manga Panel first!"); return; }
             if (credits <= 0) { openPricing(); return; }
-            
-            alert("Frontend & Credit System are working! In the next step, we will connect the live AI backend.");
+
+            const btn = document.getElementById('genBtn');
+            btn.disabled = true;
+            btn.innerText = "⏳ AI is removing text & coloring... (Wait ~25s)";
+
+            try {
+                const client = await Client.connect(AI_SERVER_URL);
+                const result = await client.predict("/colorize", {
+                    image: mangaFile,
+                    ref_image: refFile,
+                    color_prompt: promptText
+                });
+
+                const outputUrl = result.data[0].url;
+                document.getElementById('outputImg').src = outputUrl;
+                document.getElementById('downloadBtn').href = outputUrl;
+                document.getElementById('resultBox').classList.remove('hidden');
+
+                credits -= 1;
+                localStorage.setItem('manga_credits', credits);
+                document.getElementById('creditCount').innerText = credits;
+            } catch (err) {
+                alert("AI Server is busy or disconnected. Make sure Colab is running!");
+                console.error(err);
+            } finally {
+                btn.disabled = false;
+                btn.innerText = "✨ Remove Text & Colorize (1 Credit)";
+            }
         }
     </script>
 </body>
